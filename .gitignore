@@ -1,0 +1,42 @@
+# Keil compiled objects
+*.o
+*.d
+*.crf
+*.axf
+*.htm
+*.lnp
+*.map
+*.sct
+*.dep
+*.lst
+
+# Keil user-specific files
+*.uvguix.*
+!*.uvguix
+
+# Build output (keep .hex)
+Obj/*.o
+Obj/*.d
+Obj/*.crf
+Obj/*.axf
+Obj/*.htm
+Obj/*.lnp
+Obj/*.map
+Obj/*.sct
+Obj/*.dep
+Obj/*.lst
+
+# Debug config
+DebugConfig/
+
+# VSCode logs
+.vscode/*.log
+.vscode/*.lock
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时温度显示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .card {
+            background: white;
+            padding: 40px 60px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .title {
+            font-size: 22px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .temp {
+            font-size: 80px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .unit {
+            font-size: 30px;
+            color: #666;
+        }
+
+        /* 时间样式 */
+        .time {
+            font-size: 16px;
+            color: #888;
+            margin: 10px 0 20px 0;
+        }
+
+        .status {
+            color: #888;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="title">实时温度</div>
+        <div class="temp" id="temp">--</div>
+        <div class="unit">℃</div>
+        <!-- 新增时间显示 -->
+        <div class="time" id="currentTime">--:--:--</div>
+        <div class="status" id="status">正在连接 MQTT...</div>
+    </div>
+
+    <!-- 加载 MQTT.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+
+    <script>
+        // 浏览器用的 WebSocket 连接配置
+        const clientId = 'web_' + Math.random().toString(16).substr(2, 8);
+        const options = {
+            clientId: clientId,
+            connectTimeout: 4000,
+            reconnectPeriod: 1000,
+        };
+
+        // 关键：使用 ws:// 协议和 8083 端口
+        const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', options);
+
+        // 连接成功
+        client.on('connect', () => {
+            document.getElementById('status').innerText = '✅ 已连接，等待数据...';
+            client.subscribe('chat/room', (err) => {
+                if (!err) {
+                    console.log('已订阅 chat/room');
+                } else {
+                    console.error('订阅失败', err);
+                }
+            });
+        });
+
+        // 收到消息
+        client.on('message', (topic, message) => {
+            try {
+                const data = JSON.parse(message.toString());
+                const temp = data.temp.replace(' C', '');
+                document.getElementById('temp').innerText = temp;
+                document.getElementById('status').innerText = '✅ 数据更新中';
+            } catch (e) {
+                console.error('消息解析失败', e);
+                document.getElementById('status').innerText = '⚠️ 收到无效数据';
+            }
+        });
+
+        // 连接错误
+        client.on('error', (err) => {
+            console.error('连接错误', err);
+            document.getElementById('status').innerText = '❌ 连接失败，请刷新页面';
+        });
+
+        // ===================== 实时时间显示 =====================
+        function updateTime() {
+            const now = new Date();
+            // 格式化时间：年-月-日 时:分:秒
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hour = String(now.getHours()).padStart(2, '0');
+            const minute = String(now.getMinutes()).padStart(2, '0');
+            const second = String(now.getSeconds()).padStart(2, '0');
+            
+            const timeStr = `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+            document.getElementById('currentTime').innerText = timeStr;
+        }
+
+        // 首次加载立即更新一次，然后每秒刷新
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+</html>
